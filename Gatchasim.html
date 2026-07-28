@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ガチャ天井シミュレータ ｜ 旧仕様 × 新仕様</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bakbak+One&family=M+PLUS+1+Code:wght@400;500;700&family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7F0F8; --card:#FFFFFF; --ink:#243D53; --muted:#7C93A8;
+  --azure:#1B8FF5; --azure-deep:#0B63B8;
+  --coral:#FF6E7F; --coral-deep:#D93F55;
+  --gold:#FFC53D; --free:#17C79A;
+  --line:#C6DAEB; --pale:#DCE8F2; --skew:-11deg;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  background-image:
+    radial-gradient(circle at 12% -10%, #FFFFFF 0%, rgba(255,255,255,0) 45%),
+    radial-gradient(circle at 92% 0%, #D6E9FB 0%, rgba(214,233,251,0) 40%);
+  background-attachment:fixed;
+  color:var(--ink); font-family:"M PLUS 1p",system-ui,sans-serif;
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1020px;margin:0 auto;padding:26px 20px 32px}
+
+h2{font-family:"M PLUS 1p",sans-serif;font-weight:800;font-size:17px;
+   letter-spacing:.01em;margin:0 0 3px;line-height:1.4}
+.lede{color:var(--muted);margin:0 0 12px;max-width:none;font-size:13px;line-height:1.6}
+section{margin:30px 0 0}
+section:first-of-type{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;
+      box-shadow:0 1px 0 rgba(36,61,83,.05),0 10px 30px -22px rgba(36,61,83,.5)}
+
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{transform:skewX(var(--skew));border:0;background:var(--ink);color:#fff;padding:9px 22px;
+     font-family:"M PLUS 1p";font-weight:700;font-size:13px;transition:background .15s, translate .15s}
+.btn > span{display:inline-block;transform:skewX(calc(var(--skew) * -1))}
+.btn:hover{background:var(--azure-deep)}
+.btn:active{translate:0 1px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.ghost:hover{background:#fff;box-shadow:inset 0 0 0 2px var(--azure);color:var(--azure-deep)}
+.btn:focus-visible{outline:3px solid var(--azure);outline-offset:3px}
+.btn[disabled]{opacity:.35;pointer-events:none}
+
+h1{font-family:"M PLUS 1p",sans-serif;font-weight:800;margin:0;
+   font-size:clamp(28px,5.4vw,52px);line-height:1.2;letter-spacing:.005em}
+h1 em{font-style:normal;color:var(--azure)}
+.sub{font-size:16px;color:var(--muted);max-width:56ch;margin:22px 0 0}
+.sub b{color:var(--ink);font-weight:700}
+
+.ribbon-block{padding:20px 22px 18px}
+.notice{display:block;transform:skewX(var(--skew));background:var(--ink);color:#fff;
+        padding:11px 22px;margin:0 0 16px;font-family:"M PLUS 1p",sans-serif;font-weight:800;
+        font-size:clamp(16px,3vw,25px);letter-spacing:.02em;line-height:1.35;text-align:center}
+.notice > span{display:inline-block;transform:skewX(calc(var(--skew) * -1))}
+.notice b{font-family:"Bakbak One",sans-serif;font-weight:400;font-size:1.45em;
+          color:var(--azure);margin:0 .1em;letter-spacing:0}
+.ribbon-head{display:flex;align-items:baseline;gap:10px;margin:0 0 6px;flex-wrap:wrap}
+.tag{transform:skewX(var(--skew));padding:1px 13px;font-family:"M PLUS 1 Code",monospace;
+     font-size:11px;font-weight:700;letter-spacing:.1em;color:#fff}
+.tag > span{display:inline-block;transform:skewX(calc(var(--skew) * -1))}
+.tag.old{background:var(--coral-deep)}
+.tag.new{background:var(--azure-deep)}
+.ribbon-head .name{font-weight:700;font-size:12.5px}
+.score{margin-left:auto;display:flex;gap:15px;flex-wrap:wrap;
+       font-family:"M PLUS 1 Code",monospace;font-size:10.5px;color:var(--muted)}
+.score span{display:flex;align-items:baseline;gap:3px}
+.score b{font-size:18px;font-weight:700;color:var(--ink);line-height:1}
+
+.ribbon{position:relative;display:flex;gap:1px;height:46px;margin:0 0 4px;
+        background:var(--pale);padding:3px;border-radius:2px;overflow:hidden}
+.tick{flex:1 1 0;min-width:0;background:#EDF3F9;border-radius:1px;transition:background .12s}
+.tick.free{background:#DFF5EE;box-shadow:inset 0 -4px 0 var(--free)}
+.tick.miss3,.tick.free.miss3{background:var(--gold)}
+.tick.pu,.tick.free.pu{background:var(--coral)}
+.ribbon.newsys .tick.pu,.ribbon.newsys .tick.free.pu{background:var(--azure)}
+.tick.ceil{background:repeating-linear-gradient(90deg,var(--coral-deep) 0 2px,#fff 2px 4px)}
+.tick.cur{outline:2px solid var(--ink);outline-offset:1px;z-index:2}
+.guide{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.28;z-index:3;pointer-events:none}
+.guide::after{content:attr(data-l);position:absolute;top:1px;left:4px;font-family:"M PLUS 1 Code",monospace;
+              font-size:9px;letter-spacing:.05em;color:var(--ink);opacity:.8;white-space:nowrap}
+.axis{display:flex;justify-content:space-between;font-family:"M PLUS 1 Code",monospace;
+      font-size:10px;color:var(--muted);margin:0 0 14px}
+.axis b{color:var(--ink)}
+.pitybar{height:3px;background:var(--pale);margin:0 0 4px;border-radius:2px;overflow:hidden}
+.pitybar i{display:block;height:100%;background:var(--azure);width:0;transition:width .12s}
+
+.spend{display:flex;align-items:baseline;gap:8px;margin:2px 0 0;padding:12px 0 0;
+       border-top:1px solid var(--line);font-family:"M PLUS 1 Code",monospace;
+       font-size:11px;color:var(--muted);letter-spacing:.06em}
+.spend b{font-family:"Bakbak One",sans-serif;font-weight:400;font-size:30px;color:var(--ink);line-height:1}
+.spend .of{font-size:14px}
+.spend .meter{flex:1;height:6px;background:var(--pale);border-radius:3px;overflow:hidden;margin-left:8px}
+.spend .meter i{display:block;height:100%;width:0;background:var(--ink);transition:width .12s}
+
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+.controls .seed{margin-left:auto;font-family:"M PLUS 1 Code",monospace;font-size:11px;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:12px 0 0;
+        font-family:"M PLUS 1 Code",monospace}
+.legend i{display:inline-block;width:11px;height:11px;transform:skewX(var(--skew));
+          margin-right:5px;vertical-align:-1px;border-radius:1px}
+.spec{margin:8px 0 0;font-family:"M PLUS 1 Code",monospace;font-size:10.5px;
+      color:var(--muted);letter-spacing:.04em}
+
+/* ---------- 大型スコアボード ---------- */
+.board{display:grid;grid-template-columns:1fr 1fr}
+.side{padding:18px 22px 22px}
+.side.old{border-right:1px solid var(--line)}
+.bhead{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.bsub{font-family:"M PLUS 1 Code",monospace;font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+.bsub b{color:var(--ink);font-size:13px;font-weight:700}
+.stat{display:flex;align-items:baseline;gap:14px}
+.stat + .stat{margin-top:4px}
+.slabel{font-family:"M PLUS 1 Code",monospace;font-size:12px;font-weight:700;letter-spacing:.12em;
+        color:var(--muted);width:44px;flex:none}
+.big{font-family:"Bakbak One",sans-serif;font-weight:400;line-height:.84;letter-spacing:-.02em;
+     font-size:clamp(58px,10.5vw,106px);font-variant-numeric:tabular-nums}
+.big.o{color:var(--coral-deep)}
+.big.n{color:var(--azure-deep)}
+.big.star{color:var(--ink);font-size:clamp(40px,7vw,70px)}
+.big.shard{font-size:clamp(28px,5vw,48px)}
+.delta{transform:skewX(var(--skew));background:var(--free);color:#053B2E;padding:1px 11px;
+       font-family:"M PLUS 1 Code",monospace;font-size:11px;font-weight:700;align-self:center}
+.delta > span{display:inline-block;transform:skewX(calc(var(--skew) * -1))}
+.delta[hidden]{display:none}
+
+/* ---------- 石と欠片 ---------- */
+.rlabel{font-family:"M PLUS 1 Code",monospace;font-size:12px;font-weight:700;
+        letter-spacing:.11em;color:var(--muted);white-space:nowrap}
+.rbig{font-family:"Bakbak One",sans-serif;font-weight:400;line-height:.84;letter-spacing:-.02em;
+      font-size:clamp(46px,8.5vw,86px);font-variant-numeric:tabular-nums;color:var(--ink)}
+.rbig.o{color:var(--coral-deep)}
+.rbig.n{color:var(--azure-deep)}
+.runit{font-family:"M PLUS 1 Code",monospace;font-size:13px;color:var(--muted)}
+.form{margin-left:auto;font-family:"M PLUS 1 Code",monospace;font-size:11px;
+      color:var(--muted);letter-spacing:.04em}
+.gem{display:flex;align-items:baseline;gap:14px;padding:14px 22px;
+     border-bottom:1px solid var(--line);flex-wrap:wrap;background:#F4F9FD}
+.gem .rbig{font-size:clamp(38px,6.5vw,64px)}
+.brk{margin:8px 0 0;font-family:"M PLUS 1 Code",monospace;font-size:11px;
+     color:var(--muted);letter-spacing:.03em;line-height:1.8}
+
+footer{margin:26px 0 0;padding:14px 0 0;border-top:1px solid var(--line);
+       font-family:"M PLUS 1 Code",monospace;font-size:11px;color:var(--muted);
+       display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:720px){
+  .ribbon{gap:0;height:38px}
+  .board{grid-template-columns:1fr}
+  .side.old{border-right:0;border-bottom:1px solid var(--line)}
+  .form{margin-left:0;flex-basis:100%}
+  .score{margin-left:0;gap:12px}
+  .spend .meter{flex-basis:100%;margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+
+<section>
+  <h2>チケットをそろえて並べる</h2>
+  <p class="lede">1マス＝1連。帯の全長は同じ400枚ぶん、縦の目盛りは消費枚数、緑の下線が無料枠。最初の99連は共通の乱数、そこから先は仕様ごとに独立。</p>
+
+  <div class="card ribbon-block">
+    <div class="notice"><span>最初の<b id="shareN">99</b>連は同じ乱数を使用</span></div>
+    <div class="ribbon-head">
+      <span class="tag old"><span>旧仕様</span></span>
+      <span class="name">★3 3%・PU 0.7% ／ 200連ごとに交換で1体</span>
+      <span class="score">
+        <span><b id="oPU">0</b>PU</span><span><b id="oStar">0</b>★3</span><span><b id="oPull">0</b>連</span>
+      </span>
+    </div>
+    <div class="ribbon" id="oRib"></div>
+    <div class="axis"><span>1連</span><span id="oCap">全 400 連</span><span>400枚</span></div>
+
+    <div class="ribbon-head">
+      <span class="tag new"><span>新仕様</span></span>
+      <span class="name">★3 3%・PU 0.7% ／ 100連目 50%・200連目 確定 ／ 無料10連 ×8</span>
+      <span class="score">
+        <span><b id="nPU">0</b>PU</span><span><b id="nStar">0</b>★3</span><span><b id="nPull">0</b>連</span>
+      </span>
+    </div>
+    <div class="ribbon newsys" id="nRib"></div>
+    <div class="pitybar"><i id="pity"></i></div>
+    <div class="axis">
+      <span>1連</span><span id="nCap">全 480 連（うち無料 80）</span>
+      <span>連続外し <b id="pityN">0</b></span>
+    </div>
+
+    <div class="spend">
+      消費チケット <b id="tix">0</b><span class="of">/ 400 枚</span>
+      <span class="meter"><i id="meter"></i></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="b1"><span>1連</span></button>
+      <button class="btn" id="b10"><span>10連</span></button>
+      <button class="btn" id="ball"><span>使い切る</span></button>
+      <button class="btn ghost" id="bseed"><span>別の運で引き直す</span></button>
+      <span class="seed">シード <b id="seedv">—</b></span>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--coral)"></i>PU（旧）</span>
+      <span><i style="background:var(--azure)"></i>PU（新）</span>
+      <span><i style="background:var(--gold)"></i>★3（PU以外）</span>
+      <span><i style="background:repeating-linear-gradient(90deg,var(--coral-deep) 0 2px,#fff 2px 4px)"></i>天井交換</span>
+      <span><i style="background:#DFF5EE;box-shadow:inset 0 -4px 0 var(--free)"></i>無料枠</span>
+      <span><i style="background:#EDF3F9;box-shadow:inset 0 0 0 1px var(--line)"></i>ハズレ</span>
+    </div>
+    <p class="spec" id="spec"></p>
+  </div>
+</section>
+
+<section>
+  <h2>獲得数と消費</h2>
+  <p class="lede">青輝石は1枚120石。神名文字（文字）はPU1体につき100個。神名の欠片（欠片）はハズレ3.4個・★3（PU以外）50個・3体目以降のPU 50個。緑は相手との差。</p>
+
+  <div class="card">
+    <div class="gem">
+      <span class="rlabel">消費した青輝石</span>
+      <b class="rbig" id="gem">0</b><span class="runit">石</span>
+      <span class="form" id="gemForm">120 石 × 0 枚</span>
+    </div>
+
+    <div class="board">
+      <div class="side old">
+        <div class="bhead">
+          <span class="tag old"><span>旧仕様</span></span>
+          <span class="bsub"><b id="bOPull">0</b> 連 ／ <b id="bOTix">0</b> 枚</span>
+        </div>
+        <div class="stat"><span class="slabel">PU</span><b class="big o" id="bOPU">0</b>
+          <span class="delta" id="dOPU" hidden><span>+0</span></span></div>
+        <div class="stat"><span class="slabel">★3</span><b class="big star" id="bOStar">0</b>
+          <span class="delta" id="dOStar" hidden><span>+0</span></span></div>
+        <div class="stat"><span class="slabel">文字</span><b class="big shard o" id="chO">0</b>
+          <span class="runit">個</span>
+          <span class="delta" id="dChO" hidden><span>+0</span></span></div>
+        <div class="stat"><span class="slabel">欠片</span><b class="big shard o" id="shO">0</b>
+          <span class="runit">個</span>
+          <span class="delta" id="dShO" hidden><span>+0</span></span></div>
+        <p class="brk" id="brkO">—</p>
+      </div>
+
+      <div class="side new">
+        <div class="bhead">
+          <span class="tag new"><span>新仕様</span></span>
+          <span class="bsub"><b id="bNPull">0</b> 連 ／ <b id="bNTix">0</b> 枚</span>
+        </div>
+        <div class="stat"><span class="slabel">PU</span><b class="big n" id="bNPU">0</b>
+          <span class="delta" id="dNPU" hidden><span>+0</span></span></div>
+        <div class="stat"><span class="slabel">★3</span><b class="big star" id="bNStar">0</b>
+          <span class="delta" id="dNStar" hidden><span>+0</span></span></div>
+        <div class="stat"><span class="slabel">文字</span><b class="big shard n" id="chN">0</b>
+          <span class="runit">個</span>
+          <span class="delta" id="dChN" hidden><span>+0</span></span></div>
+        <div class="stat"><span class="slabel">欠片</span><b class="big shard n" id="shN">0</b>
+          <span class="runit">個</span>
+          <span class="delta" id="dShN" hidden><span>+0</span></span></div>
+        <p class="brk" id="brkN">—</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>1マス = 1連 ／ 帯の全長 = 同じ 400 枚</span>
+  <span>無料枠もカウンタは進みます</span>
+</footer>
+
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= 固定条件 ================= */
+const GEM_PER_TICKET = 120;   // チケット1枚あたりの青輝石
+const SHARED_PULLS = 99;      // この連数までは両仕様で同じ乱数を使う
+const CHAR_PER_PU = 100;      // PU1体あたりの神名文字
+const SHARD_MISS = 3.4;       // ハズレ1回あたりの神名の欠片
+const SHARD_STAR = 50;        // ★3（PU以外）1体あたり
+const SHARD_DUPE = 50;        // 3体目以降のPU 1体あたり
+const PU_FREE = 2;            // ここまでのPUは欠片に変換されない
+
+const CFG = {
+  star: 0.03,          // ★3 排出率（PUを含む内数）
+  pu:   0.007,         // PU 排出率
+  tix:  400,           // 比較に使うチケット枚数
+  ex:   200,           // 旧：この連数ごとに交換で確定1体
+  soft: 100,           // 新：ソフト天井（連続外しがこの数に達した次の連）
+  softP:0.5,           // 新：ソフト天井でのPU率（外れは★3確定）
+  hard: 200,           // 新：確定天井
+  freeAfter: [80,140,160,180,280,340,360,380],  // 新：この連の直後から
+  freeLen: 10                                    //      この数だけ無料
+};
+/* n連目（1始まり）が無料枠か。80 → 81〜90連目が無料 */
+const isFree = n => CFG.freeAfter.some(s => n > s && n <= s + CFG.freeLen);
+/* t枚目のチケットを使う連は何連目か */
+function pullAtTicket(t){
+  let k = 0, n = 0;
+  while (k < t){ n++; if (!isFree(n)) k++; }
+  return n;
+}
+
+let seed, st, timer = null;
+const mulberry32 = a => () => {
+  a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t;
+  return ((t ^ t>>>14) >>> 0) / 4294967296;
+};
+
+function buildRibbon(el, n, free){
+  el.innerHTML = ""; const f = document.createDocumentFragment(), arr = [];
+  for (let i=1;i<=n;i++){
+    const d = document.createElement("div");
+    d.className = free && isFree(i) ? "tick free" : "tick";
+    f.appendChild(d); arr.push(d);
+  }
+  el.appendChild(f); return arr;
+}
+
+function reset(newSeed){
+  if (timer){ cancelAnimationFrame(timer); timer = null; }
+  if (newSeed || seed === undefined) seed = (Math.random()*1e6)|0;
+
+  const T = CFG.tix;                 // 旧の連数 = チケット枚数
+  const newP = pullAtTicket(T);      // 新の連数（無料枠ぶん多い）
+  let fCount = 0;
+  for (let n=1;n<=newP;n++) if (isFree(n)) fCount++;
+
+  // 先頭 SHARED_PULLS 連は共通の乱数、それ以降は仕様ごとに独立
+  const rngS = mulberry32(seed);
+  const SH = new Float64Array(SHARED_PULLS);
+  for (let i=0;i<SHARED_PULLS;i++) SH[i] = rngS();
+  const rngO = mulberry32(seed ^ 0x2545F491), rngN = mulberry32(seed ^ 0x5BF03635);
+
+  st = {T, newP, SH, rngO, rngN, tick:0, oPull:0, nPull:0,
+        oPU:0, oPUr:0, oS:0, nPU:0, nS:0, c:0,
+        oT: buildRibbon($("#oRib"), T, false),
+        nT: buildRibbon($("#nRib"), newP, true)};
+
+  $("#seedv").textContent = seed;
+  $("#shareN").textContent = SHARED_PULLS;
+  $("#oCap").textContent = `全 ${T} 連`;
+  $("#nCap").textContent = `全 ${newP} 連（うち無料 ${fCount}）`;
+  $("#spec").textContent = "無料枠：" +
+    CFG.freeAfter.map(s => `${s+1}–${s+CFG.freeLen}`).join(" ／ ") + " 連目";
+
+  // 縦の目盛り＝消費チケット枚数。上下で同じラベルが同じコストの地点
+  const step = T <= 120 ? 25 : T <= 250 ? 50 : 100;
+  const guide = (el, frac, label) => {
+    const g = document.createElement("div"); g.className = "guide";
+    g.style.left = (frac*100)+"%"; g.dataset.l = label; el.appendChild(g);
+  };
+  for (let t=step; t<T; t+=step){
+    guide($("#oRib"), t/T, t+"枚");
+    guide($("#nRib"), pullAtTicket(t)/newP, t+"枚");
+  }
+  paint();
+}
+
+/* チケット1枚ぶん進める。新仕様は無料枠を自動消化してから有料1連を引く */
+function spendOne(){
+  if (st.tick >= st.T) return false;
+  st.tick++;
+  const p = CFG;
+
+  // --- 旧仕様：1連 ---
+  {
+    const n = ++st.oPull, t = st.oT[n-1];
+    const u = n <= SHARED_PULLS ? st.SH[n-1] : st.rngO();
+    if (u < p.pu){ t.className = "tick pu"; st.oPU++; st.oPUr++; st.oS++; }
+    else if (u < p.star){ t.className = "tick miss3"; st.oS++; }
+    else t.className = "tick";
+    if (n % p.ex === 0){ t.className = "tick ceil"; st.oPU++; }
+  }
+
+  // --- 新仕様：有料1連にたどり着くまで（＝無料枠を消化しきるまで）引く ---
+  for (;;){
+    const n = ++st.nPull;
+    if (n > st.newP){ st.nPull = st.newP; break; }
+    const free = isFree(n), base = free ? "tick free" : "tick";
+    const t = st.nT[n-1];
+    const u = n <= SHARED_PULLS ? st.SH[n-1] : st.rngN();
+    let thr = p.pu, sure3 = false;
+    if (st.c === p.soft-1){ thr = p.softP; sure3 = true; }   // 外れても★3は確定
+    else if (st.c === p.hard-1) thr = 1;
+    if (u < thr){ t.className = base+" pu"; st.nPU++; st.nS++; st.c = 0; }
+    else if (sure3 || u < p.star){ t.className = base+" miss3"; st.nS++; st.c++; }
+    else { t.className = base; st.c++; }
+    if (!free) break;                     // 有料連を引いたのでこの1枚は終わり
+  }
+  return true;
+}
+
+function paint(){
+  $("#oPU").textContent = st.oPU; $("#oStar").textContent = st.oS; $("#oPull").textContent = st.oPull;
+  $("#nPU").textContent = st.nPU; $("#nStar").textContent = st.nS; $("#nPull").textContent = st.nPull;
+  $("#tix").textContent = st.tick;
+  $("#meter").style.width = (st.tick/st.T*100)+"%";
+  $("#pity").style.width = Math.min(100, st.c/CFG.hard*100)+"%";
+  $("#pityN").textContent = st.c;
+  st.oT.forEach(t=>t.classList.remove("cur")); st.nT.forEach(t=>t.classList.remove("cur"));
+  if (st.oPull > 0) st.oT[st.oPull-1].classList.add("cur");
+  if (st.nPull > 0) st.nT[st.nPull-1].classList.add("cur");
+  // 大型スコアボード
+  $("#bOPU").textContent = st.oPU; $("#bOStar").textContent = st.oS;
+  $("#bNPU").textContent = st.nPU; $("#bNStar").textContent = st.nS;
+  $("#bOPull").textContent = st.oPull; $("#bNPull").textContent = st.nPull;
+  $("#bOTix").textContent = st.tick;  $("#bNTix").textContent = st.tick;
+  const delta = (el, a, b) => {
+    const v = a - b; el.hidden = v <= 0;
+    if (v > 0) el.firstElementChild.textContent = "+" + (Math.round(v*10)/10).toLocaleString("ja-JP");
+  };
+  delta($("#dOPU"), st.oPU, st.nPU);   delta($("#dNPU"), st.nPU, st.oPU);
+  delta($("#dOStar"), st.oS, st.nS);   delta($("#dNStar"), st.nS, st.oS);
+
+  // 石と欠片
+  const gems = GEM_PER_TICKET * st.tick;
+  $("#gem").textContent = gems.toLocaleString("ja-JP");
+  $("#gemForm").textContent = `${GEM_PER_TICKET} 石 × ${st.tick} 枚`;
+  const shards = (pulls, star, puRoll, puTotal) => {
+    const miss = pulls - star;                        // ★3もPUも出なかった回数
+    const s3   = star - puRoll;                       // ★3のうちPU以外
+    const dupe = Math.max(0, puTotal - PU_FREE);      // 3体目以降のPU
+    return {miss, s3, dupe,
+            total: SHARD_MISS*miss + SHARD_STAR*s3 + SHARD_DUPE*dupe};
+  };
+  const num = v => (Math.round(v*10)/10).toLocaleString("ja-JP");
+  const so = shards(st.oPull, st.oS, st.oPUr, st.oPU);
+  const sn = shards(st.nPull, st.nS, st.nPU,  st.nPU);
+  $("#shO").textContent = num(so.total); $("#shN").textContent = num(sn.total);
+  const chO = st.oPU * CHAR_PER_PU, chN = st.nPU * CHAR_PER_PU;
+  $("#chO").textContent = chO.toLocaleString("ja-JP");
+  $("#chN").textContent = chN.toLocaleString("ja-JP");
+  delta($("#dChO"), chO, chN); delta($("#dChN"), chN, chO);
+  const brk = o => `ハズレ ${o.miss}×${SHARD_MISS} ＋ ★3 ${o.s3}×${SHARD_STAR} ＋ PU余剰 ${o.dupe}×${SHARD_DUPE}`;
+  $("#brkO").textContent = brk(so); $("#brkN").textContent = brk(sn);
+  delta($("#dShO"), so.total, sn.total); delta($("#dShN"), sn.total, so.total);
+
+  const done = st.tick >= st.T;
+  ["#b1","#b10","#ball"].forEach(id => $(id).toggleAttribute("disabled", done));
+}
+
+function run(tickets){
+  if (timer) return;
+  if (reduce){ for (let i=0;i<tickets;i++) if (!spendOne()) break; paint(); return; }
+  let left = tickets;
+  const step = () => {
+    const per = left > 40 ? 5 : 1;
+    for (let i=0;i<per && left>0;i++){ if (!spendOne()){ left = 0; break; } left--; }
+    paint();
+    timer = left > 0 ? requestAnimationFrame(step) : null;
+  };
+  timer = requestAnimationFrame(step);
+}
+
+$("#b1").onclick    = () => run(1);
+$("#b10").onclick   = () => run(10);
+$("#ball").onclick  = () => run(st.T - st.tick);
+$("#bseed").onclick = () => reset(true);
+
+reset();
+</script>
+</body>
+</html>
