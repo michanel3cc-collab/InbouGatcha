@@ -298,7 +298,7 @@ const CFG = {
   soft: 100,           // 新：ソフト天井（連続外しがこの数に達した次の連）
   softP:0.5,           // 新：ソフト天井でのPU率（外れは★3確定）
   hard: 200,           // 新：確定天井
-  freeAfter: [80,140,160,180,280,340,360,380],  // 新：この連の直後から
+  freeAfter: [70,130,150,170,270,330,350,370],  // 新：この連の直後から
   freeLen: 10                                    //      この数だけ無料
 };
 /* n連目（1始まり）が無料枠か。80 → 81〜90連目が無料 */
@@ -307,6 +307,7 @@ const isFree = n => CFG.freeAfter.some(s => n > s && n <= s + CFG.freeLen);
 function pullAtTicket(t){
   let k = 0, n = 0;
   while (k < t){ n++; if (!isFree(n)) k++; }
+  while (isFree(n+1)) n++;        // 直後に続く無料枠は獲得と同時に消化される
   return n;
 }
 
@@ -383,10 +384,8 @@ function spendOne(){
     if (n % p.ex === 0){ t.className = "tick ceil"; st.oPU++; }
   }
 
-  // --- 新仕様：有料1連にたどり着くまで（＝無料枠を消化しきるまで）引く ---
-  for (;;){
-    const n = ++st.nPull;
-    if (n > st.newP){ st.nPull = st.newP; break; }
+  // --- 新仕様：有料1連を引き、その直後に続く無料枠はその場で消化する ---
+  const drawNew = n => {
     const free = isFree(n), base = free ? "tick free" : "tick";
     const t = st.nT[n-1];
     const u = n <= SHARED_PULLS ? st.SH[n-1] : st.rngN();
@@ -396,8 +395,11 @@ function spendOne(){
     if (u < thr){ t.className = base+" pu"; st.nPU++; st.nS++; st.c = 0; }
     else if (sure3 || u < p.star){ t.className = base+" miss3"; st.nS++; st.c++; }
     else { t.className = base; st.c++; }
-    if (!free) break;                     // 有料連を引いたのでこの1枚は終わり
-  }
+  };
+  const drain = () => { while (st.nPull < st.newP && isFree(st.nPull+1)) drawNew(++st.nPull); };
+  drain();                                        // 未消化の無料枠が残っていれば先に消化
+  if (st.nPull < st.newP) drawNew(++st.nPull);    // 有料1連
+  drain();                                        // 獲得した無料枠を即座に使う
   return true;
 }
 
